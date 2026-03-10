@@ -3,375 +3,177 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Генератор 3D Картин - Конструктор</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Three.js для заглушки 3D вьювера -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <title>OpenSCAD WASM Visualizer</title>
     <style>
-        /* Кастомный скроллбар для боковой панели */
-        ::-webkit-scrollbar { width: 8px; }
-        ::-webkit-scrollbar-track { background: #1f2937; }
-        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
-        
-        input[type=range] {
-            accent-color: #3b82f6;
-        }
+        body { font-family: sans-serif; margin: 0; padding: 20px; background: #1e1e1e; color: white; display: flex; gap: 20px; height: 100vh; box-sizing: border-box;}
+        .panel { flex: 1; display: flex; flex-direction: column; background: #2a2a2a; padding: 15px; border-radius: 8px; }
+        textarea { flex: 1; background: #111; color: #0f0; font-family: monospace; padding: 10px; border: 1px solid #444; border-radius: 4px; margin-bottom: 15px; resize: none; font-size: 16px;}
+        button { background: #007acc; color: white; border: none; padding: 12px; cursor: pointer; font-weight: bold; border-radius: 4px; margin-right: 10px;}
+        button:hover { background: #005f9e; }
+        button:disabled { background: #555; cursor: not-allowed; }
+        #downloadBtn { background: #28a745; display: none; }
+        #viewer { flex: 1; background: #000; border-radius: 4px; overflow: hidden; position: relative;}
+        .status { position: absolute; top: 10px; left: 10px; background: rgba(0,0,0,0.7); padding: 5px 10px; border-radius: 4px; font-size: 14px; z-index: 10;}
     </style>
 </head>
-<body class="bg-gray-900 text-gray-200 h-screen flex overflow-hidden font-sans">
+<body>
 
-    <!-- Левая панель (Настройки) -->
-    <aside class="w-80 bg-gray-800 flex flex-col h-full border-r border-gray-700 shadow-xl z-10">
-        <div class="p-5 border-b border-gray-700">
-            <h1 class="text-xl font-bold text-white tracking-wide">SCAD Конструктор</h1>
-            <p class="text-xs text-gray-400 mt-1">Генератор параметрических картин</p>
+    <div class="panel">
+        <h3>Код OpenSCAD</h3>
+        <textarea id="code">
+// Пример параметрической детали
+difference() {
+    sphere(r=20, $fn=50);
+    cylinder(h=50, r=10, center=true, $fn=30);
+    rotate([90,0,0]) cylinder(h=50, r=10, center=true, $fn=30);
+}
+        </textarea>
+        <div>
+            <button id="renderBtn" disabled>Загрузка ядра OpenSCAD...</button>
+            <a id="downloadLink"><button id="downloadBtn">Скачать STL</button></a>
         </div>
+    </div>
 
-        <div class="flex-1 overflow-y-auto p-5 space-y-6" id="controls">
-            <!-- Секция: Генератор композиции -->
-            <div>
-                <h2 class="text-sm font-bold text-blue-400 uppercase mb-3 border-b border-gray-700 pb-1">Композиция</h2>
-                
-                <div class="mb-3">
-                    <label class="flex justify-between text-xs mb-1">Random Seed <span id="val_Random_Seed">42</span></label>
-                    <input type="range" id="Random_Seed" min="1" max="1000" step="1" value="42" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                </div>
-                
-                <div class="mb-3">
-                    <label class="flex justify-between text-xs mb-1">Количество сфер <span id="val_Sphere_Count">5</span></label>
-                    <input type="range" id="Sphere_Count" min="1" max="15" step="1" value="5" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                </div>
-
-                <div class="mb-3 flex gap-2">
-                    <div class="w-1/2">
-                        <label class="flex justify-between text-xs mb-1">Мин. радиус <span id="val_Min_Radius">20</span></label>
-                        <input type="range" id="Min_Radius" min="10" max="50" step="1" value="20" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                    </div>
-                    <div class="w-1/2">
-                        <label class="flex justify-between text-xs mb-1">Макс. радиус <span id="val_Max_Radius">60</span></label>
-                        <input type="range" id="Max_Radius" min="20" max="100" step="1" value="60" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="flex justify-between text-xs mb-1">Разлет сфер (мм) <span id="val_Scatter_Spread">60</span></label>
-                    <input type="range" id="Scatter_Spread" min="0" max="120" step="5" value="60" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                </div>
-            </div>
-
-            <!-- Секция: Стиль нарезки -->
-            <div>
-                <h2 class="text-sm font-bold text-blue-400 uppercase mb-3 border-b border-gray-700 pb-1">Стиль нарезки</h2>
-                
-                <div class="mb-3">
-                    <label class="flex justify-between text-xs mb-1">Толщина долек (мм) <span id="val_Slice_Thickness">2.0</span></label>
-                    <input type="range" id="Slice_Thickness" min="0.8" max="5.0" step="0.4" value="2.0" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                </div>
-
-                <div class="mb-3">
-                    <label class="flex justify-between text-xs mb-1">Пустота (мм) <span id="val_Gap_Width">3.0</span></label>
-                    <input type="range" id="Gap_Width" min="1.0" max="10.0" step="0.5" value="3.0" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                </div>
-
-                <div class="mb-3">
-                    <label class="flex justify-between text-xs mb-1">Угол наклона (°) <span id="val_Slice_Angle">0</span></label>
-                    <input type="range" id="Slice_Angle" min="-90" max="90" step="5" value="0" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                </div>
-            </div>
-
-            <!-- Секция: Холст и Рамка -->
-            <div>
-                <h2 class="text-sm font-bold text-blue-400 uppercase mb-3 border-b border-gray-700 pb-1">Холст и Рамка</h2>
-                
-                <div class="mb-3">
-                    <label class="block text-xs mb-1">Форма подложки</label>
-                    <select id="Canvas_Shape" class="w-full bg-gray-700 text-xs p-2 rounded border border-gray-600 outline-none focus:border-blue-500">
-                        <option value="1">Прямоугольник</option>
-                        <option value="2">Круг</option>
-                    </select>
-                </div>
-
-                <div class="mb-3 flex gap-2">
-                    <div class="w-1/2">
-                        <label class="flex justify-between text-xs mb-1">Ширина <span id="val_Canvas_Width">200</span></label>
-                        <input type="range" id="Canvas_Width" min="50" max="250" step="10" value="200" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                    </div>
-                    <div class="w-1/2" id="height_container">
-                        <label class="flex justify-between text-xs mb-1">Высота <span id="val_Canvas_Height">200</span></label>
-                        <input type="range" id="Canvas_Height" min="50" max="250" step="10" value="200" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                    </div>
-                </div>
-
-                <div class="mb-3">
-                    <label class="flex justify-between text-xs mb-1">Толщина базы (мм) <span id="val_Base_Thickness">1.5</span></label>
-                    <input type="range" id="Base_Thickness" min="1.0" max="5.0" step="0.5" value="1.5" class="w-full h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer">
-                </div>
-
-                <div class="flex items-center justify-between mb-2">
-                    <label class="text-xs">Обрезать по краям</label>
-                    <input type="checkbox" id="Cut_to_Bounds" checked class="w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 rounded">
-                </div>
-                <div class="flex items-center justify-between mb-3">
-                    <label class="text-xs">Добавить рамку</label>
-                    <input type="checkbox" id="Add_Border" checked class="w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 rounded">
-                </div>
-            </div>
-
-            <!-- Секция: Система -->
-            <div>
-                <h2 class="text-sm font-bold text-blue-400 uppercase mb-3 border-b border-gray-700 pb-1">Система</h2>
-                <div class="mb-3">
-                    <label class="block text-xs mb-1">Качество (Resolution)</label>
-                    <select id="Resolution" class="w-full bg-gray-700 text-xs p-2 rounded border border-gray-600 outline-none focus:border-blue-500">
-                        <option value="32">Низкое (Быстро)</option>
-                        <option value="64" selected>Среднее</option>
-                        <option value="128">Высокое (Для печати)</option>
-                    </select>
-                </div>
-            </div>
+    <div class="panel">
+        <h3>3D Визуализация</h3>
+        <div id="viewer">
+            <div id="status" class="status">Инициализация WASM...</div>
         </div>
+    </div>
 
-        <div class="p-5 border-t border-gray-700 bg-gray-800">
-            <button onclick="generateAndDownload()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-4 rounded transition duration-200 shadow-lg flex justify-center items-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                Сгенерировать .SCAD
-            </button>
-            <p class="text-[10px] text-gray-500 mt-2 text-center">Скачивает код для OpenSCAD</p>
-        </div>
-    </aside>
+    <!-- Подключаем Three.js -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
 
-    <!-- Правая панель (3D Viewer) -->
-    <main class="flex-1 relative bg-[#111827]">
-        <!-- Оверлей загрузки/статуса -->
-        <div class="absolute top-4 left-4 bg-gray-800 bg-opacity-80 p-3 rounded border border-gray-700 pointer-events-none z-10">
-            <h3 class="text-sm font-bold text-white">Предпросмотр рабочей области</h3>
-            <p class="text-xs text-gray-400">Настройте параметры слева</p>
-        </div>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { STLLoader } from 'three/addons/loaders/STLLoader.js';
         
-        <!-- Контейнер для 3D -->
-        <div id="canvas-container" class="w-full h-full cursor-move"></div>
-    </main>
+        // Подключаем библиотеку openscad-wasm (которая запускает C++ в браузере)
+        // Используем CDN для работы прямо на GitHub Pages
+        import OpenSCAD from 'https://cdn.jsdelivr.net/npm/@dschroer/openscad-wasm@1.0.1/dist/index.js';
 
-    <script>
-        // --- 1. ЛОГИКА ИНТЕРФЕЙСА ---
-        // Обновление цифр рядом со слайдерами
-        const inputs = document.querySelectorAll('input[type="range"]');
-        inputs.forEach(input => {
-            input.addEventListener('input', (e) => {
-                document.getElementById('val_' + e.target.id).innerText = e.target.value;
-                update3DPreview(); // Обновляем размер сетки в фоне
-            });
-        });
+        const renderBtn = document.getElementById('renderBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const downloadLink = document.getElementById('downloadLink');
+        const statusEl = document.getElementById('status');
+        const codeInput = document.getElementById('code');
 
-        // Скрытие высоты, если выбран круг
-        const shapeSelect = document.getElementById('Canvas_Shape');
-        const heightContainer = document.getElementById('height_container');
-        shapeSelect.addEventListener('change', (e) => {
-            if(e.target.value == "2") {
-                heightContainer.style.opacity = "0.3";
-                document.getElementById('Canvas_Height').disabled = true;
-            } else {
-                heightContainer.style.opacity = "1";
-                document.getElementById('Canvas_Height').disabled = false;
+        let openscadInstance = null;
+
+        // --- 1. Инициализация OpenSCAD (WASM) ---
+        async function initOpenSCAD() {
+            try {
+                // Загружаем ядро. Это скачает около 5-7 МБ данных (сам движок OpenSCAD)
+                openscadInstance = await OpenSCAD();
+                statusEl.innerText = "Готово к работе!";
+                statusEl.style.color = "#0f0";
+                renderBtn.disabled = false;
+                renderBtn.innerText = "Сгенерировать 3D";
+            } catch (err) {
+                statusEl.innerText = "Ошибка загрузки WASM: " + err.message;
+                statusEl.style.color = "red";
+            }
+        }
+        initOpenSCAD();
+
+        // --- 2. Настройка 3D Сцены (Three.js) ---
+        const viewerDiv = document.getElementById('viewer');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x222222);
+        const camera = new THREE.PerspectiveCamera(45, viewerDiv.clientWidth / viewerDiv.clientHeight, 0.1, 1000);
+        camera.position.set(60, 60, 60);
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(viewerDiv.clientWidth, viewerDiv.clientHeight);
+        viewerDiv.appendChild(renderer.domElement);
+        const controls = new OrbitControls(camera, renderer.domElement);
+        
+        // Свет
+        scene.add(new THREE.AmbientLight(0x404040, 2));
+        const light = new THREE.DirectionalLight(0xffffff, 2);
+        light.position.set(1, 1, 1);
+        scene.add(light);
+        scene.add(new THREE.GridHelper(100, 50, 0x444444, 0x333333));
+
+        let currentMesh = null;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // --- 3. Процесс компиляции при нажатии на кнопку ---
+        renderBtn.addEventListener('click', async () => {
+            const code = codeInput.value;
+            renderBtn.disabled = true;
+            statusEl.innerText = "Компиляция... (Ваш ПК думает)";
+            statusEl.style.color = "yellow";
+            downloadBtn.style.display = 'none';
+
+            try {
+                // Виртуальная файловая система: создаем файл .scad в памяти браузера
+                openscadInstance.FS.writeFile('/input.scad', code);
+
+                // Запускаем консольную команду OpenSCAD внутри браузера!
+                // Флаг -o указывает, что нужно выдать .stl
+                const exitCode = openscadInstance.callMain(['/input.scad', '-o', '/output.stl']);
+
+                if (exitCode !== 0) throw new Error("Синтаксическая ошибка в коде OpenSCAD");
+
+                // Читаем готовый STL из виртуальной памяти браузера
+                const stlData = openscadInstance.FS.readFile('/output.stl');
+
+                // Создаем Blob (файл) для скачивания
+                const blob = new Blob([stlData], { type: 'model/stl' });
+                const url = URL.createObjectURL(blob);
+
+                // Настраиваем кнопку скачивания
+                downloadLink.href = url;
+                downloadLink.download = 'my_model.stl';
+                downloadBtn.style.display = 'inline-block';
+
+                // Отрисовываем в Three.js
+                loadSTL(url);
+
+                statusEl.innerText = "Успешно!";
+                statusEl.style.color = "#0f0";
+            } catch (err) {
+                statusEl.innerText = err.message;
+                statusEl.style.color = "red";
+                console.error(err);
+            } finally {
+                renderBtn.disabled = false;
             }
         });
 
-        // --- 2. ГЕНЕРАЦИЯ OPENSCAD КОДА ---
-        function generateAndDownload() {
-            // Сбор данных из UI
-            const params = {
-                Random_Seed: document.getElementById('Random_Seed').value,
-                Sphere_Count: document.getElementById('Sphere_Count').value,
-                Min_Radius: document.getElementById('Min_Radius').value,
-                Max_Radius: document.getElementById('Max_Radius').value,
-                Scatter_Spread: document.getElementById('Scatter_Spread').value,
-                Slice_Thickness: document.getElementById('Slice_Thickness').value,
-                Gap_Width: document.getElementById('Gap_Width').value,
-                Slice_Angle: document.getElementById('Slice_Angle').value,
-                Canvas_Shape: document.getElementById('Canvas_Shape').value,
-                Canvas_Width: document.getElementById('Canvas_Width').value,
-                Canvas_Height: document.getElementById('Canvas_Height').value,
-                Base_Thickness: document.getElementById('Base_Thickness').value,
-                Cut_to_Bounds: document.getElementById('Cut_to_Bounds').checked ? 1 : 0,
-                Add_Border: document.getElementById('Add_Border').checked ? 1 : 0,
-                Resolution: document.getElementById('Resolution').value
-            };
-
-            // Формируем SCAD скрипт
-            const scadCode = `/* [Генератор композиции] */
-Random_Seed = ${params.Random_Seed};
-Sphere_Count = ${params.Sphere_Count};
-Min_Radius = ${params.Min_Radius};
-Max_Radius = ${params.Max_Radius};
-Scatter_Spread = ${params.Scatter_Spread};
-
-/* [Стиль нарезки] */
-Slice_Thickness = ${params.Slice_Thickness};
-Gap_Width = ${params.Gap_Width};
-Slice_Angle = ${params.Slice_Angle};
-
-/* [Холст и Рамка] */
-Canvas_Shape = ${params.Canvas_Shape};
-Canvas_Width = ${params.Canvas_Width};
-Canvas_Height = ${params.Canvas_Height};
-Base_Thickness = ${params.Base_Thickness};
-Cut_to_Bounds = ${params.Cut_to_Bounds};
-Add_Border = ${params.Add_Border};
-
-/* [Системные настройки] */
-Resolution = ${params.Resolution};
-
-// --- ВНУТРЕННЯЯ ЛОГИКА И МАТЕМАТИКА ---
-$fn = Resolution;
-
-r_array = rands(Min_Radius, Max_Radius, Sphere_Count, Random_Seed);
-x_array = rands(-Scatter_Spread, Scatter_Spread, Sphere_Count, Random_Seed + 1);
-y_array = rands(-Scatter_Spread, Scatter_Spread, Sphere_Count, Random_Seed + 2);
-
-module canvas_2d() {
-    if (Canvas_Shape == 1) {
-        square([Canvas_Width, Canvas_Height], center=true);
-    } else {
-        circle(d=Canvas_Width);
-    }
-}
-
-module base_plate() {
-    linear_extrude(Base_Thickness) canvas_2d();
-    if (Add_Border == 1) {
-        Border_Width = 3;
-        Border_Height = Base_Thickness + 2.0; 
-        linear_extrude(Border_Height) {
-            difference() {
-                offset(r = Border_Width) canvas_2d();
-                canvas_2d();
-            }
-        }
-    }
-}
-
-module slicer_grid() {
-    Step = Slice_Thickness + Gap_Width;
-    Grid_Size = max(Canvas_Width, Canvas_Height) * 3; 
-    
-    translate([0, 0, Base_Thickness])
-    rotate([0, 0, Slice_Angle]) {
-        union() {
-            for(x = [-Grid_Size/2 : Step : Grid_Size/2]) {
-                translate([x, -Grid_Size/2, 0]) 
-                    cube([Slice_Thickness, Grid_Size, Max_Radius * 2]);
-            }
-        }
-    }
-}
-
-module spheres_cluster() {
-    difference() {
-        union() {
-            for(i = [0 : Sphere_Count - 1]) {
-                translate([x_array[i], y_array[i], Base_Thickness])
-                    sphere(r=r_array[i]);
-            }
-        }
-        translate([-500, -500, -1000 + Base_Thickness])
-            cube([1000, 1000, 1000]);
-    }
-}
-
-union() {
-    base_plate();
-    if (Cut_to_Bounds == 1) {
-        intersection() {
-            spheres_cluster();
-            slicer_grid();
-            translate([0, 0, Base_Thickness])
-                linear_extrude(Max_Radius * 2) canvas_2d();
-        }
-    } else {
-        intersection() {
-            spheres_cluster();
-            slicer_grid();
-        }
-    }
-}`;
-            
-            // Скачивание файла
-            const blob = new Blob([scadCode], { type: 'text/plain' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Art_Model_${params.Random_Seed}.scad`;
-            a.click();
-            window.URL.revokeObjectURL(url);
-        }
-
-        // --- 3. ИМИТАЦИЯ 3D ПРОСМОТРА (THREE.JS) ---
-        // (Для полноценного рендера SCAD нужен сервер, здесь красивая 3D-сетка рабочего стола)
-        let scene, camera, renderer, gridHelper;
-
-        function init3D() {
-            const container = document.getElementById('canvas-container');
-            
-            scene = new THREE.Scene();
-            scene.background = new THREE.Color(0x111827);
-
-            camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 1, 2000);
-            camera.position.set(0, -300, 250);
-            camera.lookAt(0, 0, 0);
-
-            renderer = new THREE.WebGLRenderer({ antialias: true });
-            renderer.setSize(container.clientWidth, container.clientHeight);
-            container.appendChild(renderer.domElement);
-
-            // Сетка печатного стола
-            gridHelper = new THREE.GridHelper(200, 20, 0x3b82f6, 0x4b5563);
-            gridHelper.rotation.x = Math.PI / 2;
-            scene.add(gridHelper);
-
-            // Освещение
-            const light = new THREE.DirectionalLight(0xffffff, 1);
-            light.position.set(100, -100, 200);
-            scene.add(light);
-            scene.add(new THREE.AmbientLight(0x404040));
-
-            // Анимация вращения камеры
-            function animate() {
-                requestAnimationFrame(animate);
-                
-                // Легкое вращение для эффектности
-                const time = Date.now() * 0.0005;
-                camera.position.x = Math.cos(time) * 300;
-                camera.position.y = Math.sin(time) * 300 - 100;
-                camera.lookAt(0, 0, 0);
-
-                renderer.render(scene, camera);
-            }
-            animate();
-
-            // Обработка изменения размера окна
-            window.addEventListener('resize', () => {
-                camera.aspect = container.clientWidth / container.clientHeight;
-                camera.updateProjectionMatrix();
-                renderer.setSize(container.clientWidth, container.clientHeight);
+        function loadSTL(url) {
+            const loader = new STLLoader();
+            loader.load(url, (geometry) => {
+                if (currentMesh) scene.remove(currentMesh);
+                geometry.center();
+                geometry.computeVertexNormals();
+                const material = new THREE.MeshPhongMaterial({ color: 0x00aaff, shininess: 100 });
+                currentMesh = new THREE.Mesh(geometry, material);
+                // Поворачиваем деталь, чтобы она стояла правильно (Z вверх)
+                currentMesh.rotation.x = -Math.PI / 2; 
+                scene.add(currentMesh);
             });
         }
 
-        function update3DPreview() {
-            // Динамически меняем размер сетки в зависимости от настроек Холста
-            if(gridHelper) {
-                scene.remove(gridHelper);
-                const w = parseInt(document.getElementById('Canvas_Width').value);
-                const h = parseInt(document.getElementById('Canvas_Height').value);
-                const size = Math.max(w, h);
-                gridHelper = new THREE.GridHelper(size, size/10, 0x3b82f6, 0x4b5563);
-                gridHelper.rotation.x = Math.PI / 2;
-                scene.add(gridHelper);
-            }
-        }
-
-        // Запуск
-        init3D();
+        window.addEventListener('resize', () => {
+            camera.aspect = viewerDiv.clientWidth / viewerDiv.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(viewerDiv.clientWidth, viewerDiv.clientHeight);
+        });
     </script>
 </body>
 </html>
