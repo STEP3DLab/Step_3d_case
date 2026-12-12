@@ -1,0 +1,21 @@
+const paths={
+ plus:'<path d="M12 4v16M4 12h16"/>', minus:'<path d="M4 12h16"/>',
+ cube:'<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10m-4.5-17.5 9 5"/>',
+ motion:'<circle cx="12" cy="12" r="9.5"/><path d="m10 8 6 4-6 4z"/>',
+ list:'<path d="M9 5h12M9 12h12M9 19h12M3 5h1m-1 7h1m-1 7h1"/>',
+ download:'<path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/>',
+ fit:'<path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5"/><circle cx="12" cy="12" r="3"/>',
+ expand:'<path d="M14 3h7v7M21 3l-7 7M3 14v7h7m-7 0 7-7"/>',
+ shrink:'<path d="M21 10h-7V3m0 7 7-7M10 21v-7H3m0 7 7-7"/>',
+ explode:'<path d="M12 2 2 7l10 5 10-5-10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/>',
+ ruler:'<path d="m3 15 12-12a1.5 1.5 0 0 1 2 0l4 4a1.5 1.5 0 0 1 0 2L9 21a1.5 1.5 0 0 1-2 0l-4-4a1.5 1.5 0 0 1 0-2Zm4-4 2.2 2.2M10 8l2.2 2.2M13 5l2.2 2.2"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',next:'<path d="m9 5 7 7-7 7"/>',back:'<path d="M20 12H4m7-7-7 7 7 7"/>',right:'<path d="M4 12h16m-7-7 7 7-7 7"/>',
+ play:'<path d="M6 4.3c0-1.2 1-1.7 2-1.1l12.1 7.6c1 .6 1 1.8 0 2.4L8 20.8c-1 .6-2 .1-2-1.1z" fill="currentColor" stroke="none"/>',
+ pause:'<path d="M8 5v14m8-14v14" stroke-width="4"/>',
+ pin:'<circle cx="12" cy="12" r="8.2"/><circle cx="12" cy="12" r="2.8"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',
+ orbit:'<path d="M3 9C8 4 21 6 21 12c0 5-10 7-16 4M3 5v4h4"/><path d="M11 3C8 7 8 16 11 21m3-18c3 5 2 14 0 18"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/>',
+ eye:'<path d="M2 12C7 3 17 3 22 12 17 21 7 21 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+ reset:'<path d="M4 5v5h5m-5 0a8 8 0 1 1 1 7"/>',
+};
+export const ico=name=>'<svg viewBox="0 0 24 24" class="ico" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+paths[name]+'</svg>';

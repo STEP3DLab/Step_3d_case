@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f3f4f1">
+  <title>Орбита 06 — колесо-гриль на шесть вертелов · STEP 3D</title>
+  <meta name="description" content="Вращайте 3D-модель гриля для шести баранов, разберите механизм, изучите планетарную передачу и скачайте эскизную STEP-сборку.">
+  <link rel="icon" href="./assets/orbit.svg">
+  <link rel="preload" href="./assets/manrope-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="#model" aria-label="STEP 3D · Вернуться к модели"><img src="./assets/orbit.svg" alt="">STEP&nbsp;3D</a>
+  <nav aria-label="Разделы проекта">
+    <a href="#model" data-nav="model" class="active"><i data-icon="cube"></i>3D-модель</a>
+    <a href="#principle" data-nav="principle"><i data-icon="motion"></i>Принцип работы</a>
+    <a href="#specs" data-nav="specs"><i data-icon="list"></i>Параметры</a>
+  </nav>
+  <a class="download" download href="./ORBIT-06.step.zip" title="Скачать эскизную сборку STEP в ZIP, 3,6 МБ"><i data-icon="download"></i>Скачать STEP</a>
+</header>
+<main>
+  <section class="studio" aria-label="3D-просмотр гриля">
+    <div class="title">
+      <h1>Орбита <span>06</span></h1>
+      <div id="subtitle">Колесо-гриль на шесть баранов</div>
+    </div>
+    <div id="view" tabindex="0" role="application" aria-label="Вращайте модель мышью, касанием или стрелками. Плюс и минус меняют масштаб. Пробел включает вращение.">
+      <img id="poster" src="./assets/preview.webp" alt="Гриль с двумя ободами, шестью вертелами, приводом, угольными кассетами и поддоном">
+      <svg id="overlay" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+      <div id="pins"></div>
+    </div>
+    <div id="fallback" hidden>Для свободного обзора нужен WebGL 2. Доступны поворот по кадрам и схема работы.</div>
+    <div class="tools">
+      <div>
+        <button id="plus" title="Приблизить" aria-label="Приблизить"><i data-icon="plus"></i></button>
+        <button id="minus" title="Отдалить" aria-label="Отдалить"><i data-icon="minus"></i></button>
+        <button id="reset" title="Исходный ракурс" aria-label="Исходный ракурс"><i data-icon="fit"></i></button>
+      </div>
+      <button id="expand" title="На весь экран" aria-label="На весь экран"><i data-icon="expand"></i></button>
+    </div>
+    <button class="axes" id="camera" aria-label="Изменить ракурс" title="Выбрать ракурс">
+      <svg id="axis" viewBox="0 0 90 90" aria-hidden="true"></svg>
+      <span id="cameraName">Общий вид</span><i data-icon="down"></i>
+    </button>
+    <div id="cameraMenu" hidden class="menu">
+      <button data-camera="0">Общий вид</button>
+      <button data-camera="1">Спереди</button>
+      <button data-camera="2">Слева</button>
+      <button data-camera="3">Справа</button>
+      <button data-camera="4">Сверху</button>
+      <button data-camera="5">Сзади</button>
+    </div>
+    <div class="play-wrap">
+      <div class="player">
+        <button id="play" aria-label="Запустить вращение"><i data-icon="play"></i><span>Запустить</span></button>
+        <div class="sep"></div>
+        <input type="range" id="phase" min="0" max="360" step=".5" value="0" aria-label="Угол поворота колеса в градусах">
+        <output for="phase" id="degrees">0°</output>
+        <div class="sep"></div>
+        <button id="speed" aria-label="Скорость демонстрации" title="Скорость демонстрации"><span>6×</span><i data-icon="down"></i></button>
+        <div class="menu" id="speedMenu" hidden>
+          <div>Темп показа</div>
+          <button data-speed="1">1× <small>120 с / оборот</small></button>
+          <button data-speed="3">3× <small>40 с / оборот</small></button>
+          <button data-speed="6" class="current">6× <small>20 с / оборот</small></button>
+          <button data-speed="12">12× <small>10 с / оборот</small></button>
+        </div>
+      </div>
+      <div class="hint"><i data-icon="orbit"></i><span id="hintText">Перетащите для вращения модели</span></div>
+    </div>
+    <div id="notice" role="status" hidden></div>
+  </section>
+  <aside id="panel" aria-label="Управление моделью">
+    <section id="assembly">
+      <div class="section-heading"><h2>Вид модели</h2></div>
+      <div class="modes" aria-label="Вид модели">
+        <button data-mode="build" class="selected"><i data-icon="cube"></i>Сборка</button>
+        <button data-mode="explode"><i data-icon="explode"></i>Разборка</button>
+        <button data-mode="size"><i data-icon="ruler"></i>Размеры</button>
+      </div>
+      <div id="spreadBox" class="rangeBox" hidden>
+        <label for="spread">Разнести узлы</label><output for="spread" id="spreadValue">100%</output>
+        <input type="range" id="spread" min="0" max="100" value="100">
+      </div>
+      <div class="switches">
+        <label>Показать тушки<input id="loaded" type="checkbox" role="switch" checked><span></span></label>
+        <label>Снять кожух передачи<input id="open" type="checkbox" role="switch"><span></span></label>
+      </div>
+      <div class="divide"></div>
+      <div class="section-heading"><h2>Узлы гриля</h2><button class="pinsBtn" id="pinToggle" aria-pressed="true"><i data-icon="pin"></i>Метки</button></div>
+      <div id="partList"></div>
+    </section>
+    <section hidden id="detail"></section>
+    <section hidden id="guide"></section>
+    <section hidden id="specs"></section>
+  </aside>
+</main>
+<noscript>Для просмотра модели включите JavaScript. Эскизная сборка доступна по кнопке «Скачать STEP».</noscript>
+</body>
+</html>
